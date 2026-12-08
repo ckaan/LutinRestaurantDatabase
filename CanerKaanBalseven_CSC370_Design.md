@@ -83,87 +83,41 @@ This project redesigns that database properly, the way it should be done in indu
 6. Implement the result in MySQL with hand-written DDL.
 The original application has about 35 Prisma models. Sprint 1 completed the design for all parts of the system. This sprint (Sprint 2) turns the design into tested queries, constraints, views, and triggers; Section 11 plans the Final submission.
  
-## 2. Sprint 2 Goals
- 
-**Sprint 2: Querying the Database.** Course-level targets: **DA** (writing queries from requirements, in relational algebra and SQL), **Data Modelling, Level 3** (constraints and design checks), and **Back-end Engineering, Level 1** (consistency).
- 
-These goals were planned at the end of Sprint 1 (version 2.0, Section 11). They also include every goal that Sprint 1 did not fully meet: G6 (cross-restaurant check), G8 (CHECK constraints), and G9 (Kickoff questions 3 and 4).
- 
+## 2. Final Submission Goals
+
+**Final Submission: Transactions, Security, and Query Performance.** Course-level targets: **Back-end Engineering** (ACID transactions, isolation, recovery, and user authorisation), **DA** (analysing query algorithms and NULL behaviour), and **Data Modelling, Levels 2 and 3** (FDs, anomalies, and design checks).
+
+These goals were planned at the end of Sprint 2 (version 3.0, Section 11) and updated after the lectures. They also include the goal that Sprint 2 did not meet (S2-G8, Kickoff questions 3 and 4) and the ERD gaps found by the Batini check (S2-G7).
+
 ### 2.1 Goals and Success Criteria
- 
+
 | Goal | From | Limitation it fixes | Competency | Success criterion (measurable) | Status | Evidence |
 |---|---|---|---|---|---|---|
-| **S2-G1.** Turn the features in Section 3 into query requirements | New (Sprint 1 plan) | Section 3 says what the app shows, but I have not written or tested any query for it yet | DA: translates requirements into queries | I write at least **15** query requirements, each one linked to a feature in Section 3, with at least 3 for every part (Staff and Labour, Menu and Inventory, Front of House, Marketing and Analytics) | **Met** | **51** query requirements (Section 8.1), each linked to a feature in Section 3: Staff and Labour **17**, Menu and Inventory **11**, Front of House **13**, Marketing and Analytics **10** |
-| **S2-G2.** Write each query in relational algebra first, then in SQL | New (Sprint 1 plan) | So far I have only used RA for constraints, not to answer questions about the data | DA: relational algebra; DM L3: constraints in RA | All **15/15** queries have an RA version and an SQL version, and both return the same rows on the sample data | **Met** | All **51/51** queries have an RA version and an SQL version, and the SQL follows the same steps as the RA: `staff_query.sql` (Q1–Q17), `menu_query.sql` (Q18–Q28), `foh_query.sql` (Q29–Q41), `marketing_query.sql` (Q42–Q51) |
-| **S2-G3.** Create `seed.sql` with realistic data for two restaurants | New (Sprint 1 plan) | I cannot test queries on an empty database | DA; BE L1 | `seed.sql` loads with **0** errors, every query returns at least 1 row, and the expected output of each query is written in the document and matches what the query really returns | **Met** | `seed.sql` has data for two restaurants (Harbour Grill, Kebab Corner) in all four parts and loads with **0** unexpected errors (the 62 errors all come from the test section, `test_output.txt`). **51/51** queries return at least 1 row. The output of every query is saved in `staff_output.txt`, `menu_output.txt`, `foh_output.txt`, and `marketing_output.txt` |
-| **S2-G4.** Use advanced SQL where a requirement needs it | New (Sprint 1 plan) | Right now I can only show simple SELECTs | DA: joins, aggregation, subqueries, set operations | Each of these is used in at least one query, with a short reason why it is needed: inner join, outer join, GROUP BY + HAVING, a subquery (IN / EXISTS / NOT EXISTS), a set operation (UNION / set difference), and ORDER BY + LIMIT; every part has at least one aggregate | **Met** | **6/6** features used, each with a reason (Section 8.2): inner join (Q1), outer join (Q4, Q7, Q18), GROUP BY + HAVING (Q7, Q17, Q19, Q38, Q41), subqueries (Q2, Q12, Q14, Q21, Q26, Q28, Q35, Q44), set operations (Q13, Q40 UNION), ORDER BY + LIMIT (Q25, Q37, Q48). Aggregates in **4/4** parts |
-| **S2-G5.** Add views for the four dashboards (Owner, Employee, Order-system, Kitchen Display) | New (Sprint 1 plan) | Without views, the app would repeat the same long queries in many places | DA; BE L1 | `schema.sql` has at least **4** views, one for each dashboard, and each one is built from an S2-G1 query | **Met** | **4** views at the end of `schema.sql`, one per dashboard, each built from an S2-G1 query and written in RA: `OwnerSales` (Owner, from Q32), `EmployeeSchedule` (Employee, from Q3), `OpenOrders` (Order-system, from Q31), `KitchenStock` (Kitchen Display, from Q18 and Q19). `view_query.sql` reads each view with the same filter as its query, and **4/4** return the same rows (`view_output.txt`) |
-| **S2-G6.** Finish the constraints: CHECK constraints, the cross-restaurant trigger (G6), the "at least one" triggers (Section 4), and the RA version of each rule | **Sprint 1, G6** (not met), **Sprint 1, G8** (partially met: CHECK constraints), Sprint 1, G5 (test file planned) | The business rules, the cross-restaurant rule, and three (1,n) minimums are not enforced yet (Sections 2.2, 4, 9) | DM L3: constraints in RA; BE L1: database never enters an inconsistent state | At least **20** CHECK constraints for the business rules in Section 3; every key, foreign key, CHECK, and trigger rule written in RA as "query = ∅"; each CHECK and trigger has a test that breaks it, and `tests.sql` shows **0** unexpected results | **Met** | **34** CHECK constraints and **6** triggers in `schema.sql` (T1–T4: cross-restaurant rule, T5–T6: the three "at least one" rules). **124/124** rules written in RA as "query = ∅" (Section 8.3: 43 keys, 41 foreign keys, 34 CHECKs, 6 trigger rules). The tests are in the test section of `seed.sql` instead of a separate `tests.sql` (`test_output.txt`): **62/62** bad statements rejected (6 foreign key, 2 NOT NULL, 34 CHECK, 6 edge CHECK, 5 duplicate key, 1 ENUM, 8 trigger), **17/17** valid statements accepted, **0** unexpected results; the rule check on the sample data returns **0 0 0 0** |
-| **S2-G7.** Finish the design checks from this sprint's lectures | New (Sprint 1 plan) | I have not checked the FDs implied by every ERD relationship, compared isa styles, or rated the ERD's quality formally | DM L2, DM L3: ERDs to FDs, inheritance, improving conceptual designs | All **35/35** relationships are matched to the FD they imply; both isa hierarchies are compared in 3 styles; the ERD is rated on all 8 Batini criteria with evidence; any new relation added in Sprint 2 is checked for BCNF/3NF | **Met** | The FDs from all **35** relationships are covered by the multiplicities in Sections 4.1–4.4 and the "FDs read from the ERD" check in Section 7.5 (3 hidden FDs found: N1–N3). **2/2** isa hierarchies compared in **3** styles (Section 4.6). **8/8** Batini criteria rated with evidence (Section 4.7). **0** new relations in Sprint 2 (only CHECKs, views, and triggers were added), so no new BCNF/3NF check was needed |
-| **S2-G8.** Answer the last two Kickoff questions: FDs that do not hold, and anomalies of the original schema | **Sprint 1, G9** (partially met: Kickoff questions 3 and 4) | Kickoff questions 3 and 4 are still open ) | DM L2: identifies dependencies and keys; eliminates data anomalies | For every relation with a composite or second key, at least 1 FD that does **not** hold is listed with the reason; update, insertion, and deletion anomalies are shown for at least **3** original models (e.g., D1, D5, D7); all **4/4** Kickoff questions are answered | **Not met** | Kickoff questions 3 and 4 are still waiting for the TA-client's answer, so this goal was moved to the Final submission (F-G5, see 2.2) |
- 
-*DM = Data Modelling, BE = Back-end Engineering.*
- 
-**Note:** Sprint goals are subject to change; about 80% of them are aimed to be met in this sprint.
- 
-### 2.2 Missed Goals and Past Goals
- 
-**Missed goals (Sprint 2)**
- 
-| Goal | What was not finished | Why | Impact | Plan |
-|---|---|---|---|---|
-| S2-G8 | FDs that do not hold, and anomalies of the original schema | Kickoff questions 3 and 4 are still waiting for the TA-client | Small | Final submission  |
- 
-**Past goals and feedback (Sprint 1, version 2.0, 92.5%)**
- 
-| Sprint 1 goal or feedback | What was not finished | Sprint 2 goal | Status now |
-|---|---|---|---|
-| G6 (not met) | The cross-restaurant check | S2-G6 | **Done:** triggers T1–T4; 5 tests that break them are rejected |
-| G8 (partially met) | CHECK constraints for the business rules | S2-G6 | **Done:** 34 named CHECK constraints, each in RA and each with a test |
-| G9 (partially met) | Kickoff questions 3 and 4 | S2-G8 | Moved to Final, waiting for the TA-client |
-| G5 (met, with a follow-up) | A test file for all constraints | S2-G6 | **Done:** test section of `seed.sql` (62 bad statements, 17 valid statements) |
-| Feedback: "Did not demonstrate the original sample-data NULL-reduction success criterion" (G3: 6 → 0) | No demo on sample data | S2-G3 | **Done:** `null_check.sql` |
-| Feedback: "Did not keep the submitted ERD image consistent with the revised relational schema and SQL DDL" | The figure was older than the DDL | S2-G7 | **Done:**
-| Feedback: "Did not complete cross-restaurant enforcement or the planned business-rule CHECK constraints" | Same as G6 and G8 | S2-G6 | **Done** (see G6) |
- 
-### 2.3 Competency Mapping
- 
-**Sprint 2**
- 
-| Competency bullet | Covered by |
-|---|---|
-| DA: Translates requirements into queries | S2-G1, Section 8.1 |
-| DA: Writes queries in relational algebra and SQL | S2-G2, Section 8.1 |
-| DA: Uses joins, aggregation, subqueries, and set operations where a requirement needs them | S2-G4, Section 8.2 |
-| DA: Tests queries on realistic data | S2-G3, `seed.sql`, `*_output.txt` |
-| DM L1: Writes SQL code that implements a relational design | S2-G5, S2-G6 (`schema.sql`) |
-| DM L1: Documents relationships with correct ERDs | Section 4 figure, now matching the DDL (Section 2.2, past goals) |
-| DM L2: Identifies dependencies among attributes and appropriate keys | S2-G7, Section 7.5 (FDs read from the ERD) |
-| DM L3: Uses inheritance and considers the impact of NULL values | S2-G7, Section 4.6 (three isa styles), `null_check.sql` |
-| DM L3: Writes constraints in relational algebra | S2-G6, Section 8.3 |
-| DM L3: Systematically evaluates strengths and weaknesses of a schema | S2-G7, Section 4.7 |
-| BE L1: Ensures a database never enters an inconsistent state | S2-G6, S2-G3 |
- 
-**Sprint 1**
- 
-| Competency bullet | Covered by |
-|---|---|
-| DM L1: Selects appropriate data types for tables | [Section 5](#5-relational-schema), G8 |
-| DM L1: Writes SQL code that implements a relational design | [Section 9](#9-implementation) (`schema.sql`: 31 tables, 41 foreign keys), G5, G8 |
-| DM L1: Documents relationships with correct ERDs | [Section 4](#4-entity-relationship-diagram), G2 |
-| DM L2: Identifies dependencies among attributes and appropriate keys | [Section 6](#6-keys), [Section 7.1](#71-functional-dependencies), [Section 7.5](#75-third-normal-form-and-dependency-preservation) (FDs read from the ERD) |
-| DM L2: Eliminates data anomalies with effective normalisation | [Section 7.2](#72-bcnf-decompositions), G4 |
-| DM L2: Justifies the quality of a schema through a theoretical lens | [Section 7.3](#73-bcnf-verification), [Section 7.5](#75-third-normal-form-and-dependency-preservation), [Section 7.6](#76-fourth-normal-form-and-multivalued-dependencies), G9 |
-| DM L2: Maps requirements onto schemata and vice versa | [Section 3](#3-requirements), [Section 4](#4-entity-relationship-diagram), G1, G2 |
-| DM L3: Uses inheritance and weak entity sets when they are more expressive | G3, [Section 4](#4-entity-relationship-diagram), [Section 5](#5-relational-schema) |
-| DM L3: Considers the impact of NULL values and inheritance on FDs | G3, [Section 7.2](#72-bcnf-decompositions) (D7), [Section 7.5](#75-third-normal-form-and-dependency-preservation) (N2: clock-ins without a shift) |
-| DM L3: Assesses incongruity between conceptual and relational schemata | G6, [Section 7.2](#72-bcnf-decompositions) (D4, D7), [Section 7.5](#75-third-normal-form-and-dependency-preservation) (N1–N3: hidden FDs from ERD relationships) |
-| DM L3: Applies alternative normal forms (3NF, 4NF) | G4, [Section 7.5](#75-third-normal-form-and-dependency-preservation) (N1–N3), [Section 7.6](#76-fourth-normal-form-and-multivalued-dependencies) (M1–M2) |
-| DM L3: Projects FDs onto sub-relations and finds minimal bases | G4, [Section 7.7](#77-projecting-fds-and-minimal-bases), [Section 7.5](#75-third-normal-form-and-dependency-preservation) (N3: 3NF synthesis) |
-| DM L3: Systematically evaluates strengths and weaknesses of a schema | G2, G9, [Section 7.5](#75-third-normal-form-and-dependency-preservation) (BCNF vs. 3NF decisions) |
-| BE L1: Ensures a database never enters an inconsistent state | G5 (foreign keys reject invalid references, [Section 9](#9-implementation)), G8 |
- 
- 
+| **F-G1.** Use transactions for writes that go together, and show how the log saves them after a crash | New | When I add a new order, kitchen ticket, or campaign, the parent row goes in first and the items come after, so for a short time it has no items (Section 10, item 2). I also trust MySQL to keep committed orders after a crash, but I have not shown how | BE L1: ensures a database never enters an inconsistent state (ACID Properties, Atomic Transactions, Logging & Recovery) | I will write **3** transactions in `transactions.sql`: placing an order with its items, firing a kitchen ticket, and starting a campaign with its items. MySQL does not undo the earlier statements by itself when one statement fails, so each one runs in a small procedure that does ROLLBACK when there is an error. I will run each one with good data (it commits) and with one bad row (it rolls back and adds no new rows). For the place-an-order transaction, I will also write its undo log, redo log, and undo/redo log, and show the recovery after a crash at **3** points (before COMMIT, after COMMIT but before the data is written, and after everything is written) | | |
+| **F-G2.** Choose an isolation level for transactions that run at the same time | New | Two hosts can book the same table for overlapping times: both check that the table is free (Q30), and then both insert. UNIQUE(table_id, reserved_for) only stops the exact same time. Two cooks can also both use the last of an ingredient | BE: ACID Transactions (Isolation) | For **2** cases (overlapping booking and using the last stock), I will write the schedule in R/W notation and show that it is not conflict-serialisable. Then I will run it in two MySQL windows to show the problem happening, and show that my fix (SERIALIZABLE, or SELECT ... FOR UPDATE) stops it. The dashboard queries will run as READ ONLY transactions, and I will explain the level I chose for each type of transaction | | |
+| **F-G3.** Give each user only the access they need | New | Right now any user can read and change any table and column, and only the app filters by restaurant (Section 10, item 1) | BE: Basic Security (User Authorisation) | I will make **3** MySQL users in `security.sql` (owner, manager, server). They get GRANTs on tables, on the 4 views, and on single columns (for example, a server can read staff names but not phone, email, or pay). The owner gives the manager WITH GRANT OPTION, and the manager grants to the server. In the test, all statements they should not be able to run must fail, and all allowed ones must work. I will draw the grant diagram before and after a REVOKE, and show what MySQL does with the privileges the manager already gave away | | |
+| **F-G4.** Make the most used queries faster, and explain why with I/O costs and query plans | New | The only indexes are the ones MySQL makes for keys and foreign keys, so a date filter (like Q37) reads the whole table. My sample data is also so small that MySQL would read the whole table anyway | DA: Analysing Query Algorithms (External Memory Model, B+-Tree Indexes, Logical and Physical Query Plans) | I will write a script that makes a bigger copy of the data (at least **10,000** orders). For at least **5** queries, I will add B+-tree indexes (for example on CustomerOrder(restaurant_id, created_at) and Shift(start_at)) and run `EXPLAIN` before and after. The type should change from `ALL` to `ref` or `range`, and fewer rows should be read. For each one, I will count the block I/Os of a table scan vs. the index. For at least **3** queries with joins (for example Q24, Q43, Q46), I will draw the expression tree, push the selections down, estimate the size of each step with T(R) and V(R,x), and compare my estimate with the real count and with `EXPLAIN` | | |
+| **F-G5.** Check what NULLs do to my query results | New | My queries were only tested on rows with no NULLs in the columns they compare, but NOT IN, COUNT, AVG, and outer joins give different results when there is a NULL | DA: SQL Queries (NULLs and outer joins) | For **every** query that uses NOT IN, COUNT/AVG on a column that can be NULL, or an outer join, I will add one test row with a NULL and compare the result before and after. If a result changes, I will either fix the query or explain why | | |
+| **F-G6.** Answer the last two Kickoff questions | S2-G8 (not met) | Kickoff questions 3 and 4 are still open (still waiting for the TA-client) | DM L2: identifies dependencies and keys; eliminates data anomalies | For every relation with a composite or second key, I will give at least 1 FD that does **not** hold and say why. I will show update, insertion, and deletion anomalies for at least **3** of the original models (for example D1, D5, D7). All **4/4** Kickoff questions will be answered | | |
+| **F-G7.** Fix the ERD problems from the Batini check | S2-G7 (Section 4.7) | The (min, max) values are only in tables, and the ERD has a lot of lines crossing each other | DM L1: documents relationships with correct ERDs | Every relationship in the ERD shows its (min, max), and Self-explanation and Readability are Met in Section 4.7 | | |
+| **F-G8.** Find other limitations in the database | New | Section 10 only lists the limitations I already know about; there may be more that I have not found yet | DM L3: systematically evaluates strengths and weaknesses of a schema | I will go through each of the 4 modules (Staff and Labour, Menu and Inventory, Front of House, Marketing and Analytics) and look for rules the schema does not enforce, data that can become wrong, or queries that are hard to write. I will add at least **1** new limitation for each module to Section 10, each one with a fix or a reason why it is kept | | |
+
+**Note:** These goals may change. I am aiming to meet about 80% of them in this submission.
+
+**Module coverage.** Every lecture since Sprint 2 has at least one goal:
+
+| Module / lecture | Goal | How it is measured |
+|---|---|---|
+| ACID Properties, Atomic Transactions | F-G1 | 3 transactions; they commit with good data and roll back with bad data, so no new rows are added |
+| Logging & Recovery | F-G1 | Undo, redo, and undo/redo log for one transaction; recovery after a crash at 3 points |
+| Isolation | F-G2 | 2 schedules shown not to be conflict-serialisable; the problem shown in two MySQL windows and then stopped by the chosen level or lock |
+| User Authorisation | F-G3 | 3 users; table, view, and column GRANTs; WITH GRANT OPTION; grant diagram before and after a REVOKE |
+| External Memory Model, B+-Tree Indexes | F-G4 | At least 5 queries go from `ALL` to `ref`/`range`; block I/Os of a table scan vs. the index |
+| Logical and Physical Query Plans | F-G4 | 3 expression trees with selections pushed down; size estimates with T(R) and V(R,x) compared with real counts and `EXPLAIN` |
+| SQL Queries (remaining lessons) | F-G5 | Each NOT IN query (Q12, Q14, Q21, Q28, Q30, Q44) and each COUNT/AVG on a column that can be NULL (like Q33, Q34) tested with a NULL row |
+| FDs and Keys, BCNF | F-G6 | At least 1 FD that does not hold for each relation with a composite or second key; anomalies for 3 original models |
+| Improving Conceptual Designs | F-G7, F-G8 | (min, max) on every relationship in the ERD; at least 1 new limitation per module added to Section 10 |
+
 ---
 ## 3. Requirements
  
