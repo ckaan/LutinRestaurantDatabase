@@ -91,14 +91,14 @@ The original application has about 35 Prisma models. In Sprint 1, I completed th
 
 **Final Submission: Transactions, Security, and Query Performance.** In this part of the project, I focus on **Back-end Engineering** (transactions, recovery, isolation, and user access), **DA** (how fast the queries run and how NULLs change their results), and **Data Modelling, Level 3** (finding the weak spots of the schema).
 
-These goals come from the plan at the end of Sprint 2. However, after the lectures on ACID, transactions, logging and recovery, isolation, user authorisation, the External Memory model, B+-trees, and query plans, I updated them. Moreover, I merged the isolation goal into the transactions goal, and I dropped two goals because they would not change the database; the reasons are explained below.
+These goals come from the plan at the end of Sprint 2. However, after the lectures on ACID, transactions, logging and recovery, isolation, user authorisation, the External Memory model, B+-trees, and query plans, I updated them. Moreover, I merged the isolation goal into the transactions goal, and I dropped three goals because they would not change the database; the reasons are explained below.
 
 ### 2.1 Goals and Success Criteria
 
 | Goal | Limitation it fixes | Competency | Success criterion | Status | Evidence |
 |---|---|---|---|---|---|
 | **F-G1.** Use transactions for writes that go together, show how the log saves them after a crash, and stop two transactions from breaking each other | When a new order, kitchen ticket, or campaign is added, the parent row goes in first and its items come after; so, for a moment, it has no items. In addition, I trusted MySQL to keep the committed orders after a crash without showing how, and two hosts could book the same table for overlapping times | BE L1: ensures a database never enters an inconsistent state (ACID, transactions, logging and recovery, isolation) | I will write transactions in `transactions.sql` that save everything with good data and undo everything with one bad row. Each one runs in a small procedure that rolls back when there is an error, due to the fact that MySQL does not undo the earlier statements by itself. Moreover, I will write the undo, redo, and undo/redo log for placing an order, and show how the database recovers after a crash at different moments. Lastly, I will lock the row in the procedures that check something before they write, so two cooks or two hosts cannot both pass the check; also, the dashboards will run as read-only transactions | **Met** | `transactions.sql` has a procedure for every part of the system. Every good run saves, every bad run is undone, and no order, ticket, or campaign is left half done (`transactions_output.txt`). The logs and the recovery steps are written in the document. Moreover, booking the same table too close to another booking is refused, and cooking an order without enough stock is refused. Writing inside a read-only transaction fails (`view_output.txt`), and MySQL writes its log to disk at every COMMIT |
-| **F-G2.** Give each user only the access they need | Any user could read and change any table and column; only the app kept the restaurants apart | BE: Basic Security (User Authorisation) | I will make an owner, a manager, and a server user. The owner passes privileges to the manager, and the manager passes some of them to the server. Every statement that a user should not run must fail, and every allowed one must work | **Met** | The `Authorisation` folder. Every allowed statement works, and every statement that should be denied fails with "command denied" (`security_output.txt`). The server can see the staff names but not their phone or email, and can only add an order through the place-order procedure. When the owner takes the privileges back from the manager, the server keeps what the manager already gave it, because MySQL has no CASCADE for REVOKE |
+| **F-G2.** Give each user only the access they need | Any user could read and change any table and column; only the app kept the restaurants apart | BE: Basic Security (User Authorisation) | I will make an owner, a manager, and a server user. The owner passes privileges to the manager, and the manager passes some of them to the server. Every statement that a user should not run must fail, and every allowed one must work | **Met** | The `Authorisation` folder. Every allowed statement works, and every statement that should be denied fails (`security_output.txt`). The server can see the staff names but not their phone or email, can only add an order through the place-order procedure, and can change Harbour Grill orders only through a view; moving an order out of the view is refused by WITH CHECK OPTION. When the owner takes the privileges back from the manager, the server keeps what the manager already gave it, because MySQL has no CASCADE for REVOKE |
 | **F-G3.** Make the most used queries faster, and explain why with I/O costs and query plans | The only indexes were the ones that MySQL makes for keys and foreign keys; so, a date filter read the whole table. Additionally, the sample data was too small for an index to matter | DA: Analysing Query Algorithms (External Memory model, B+-tree indexes, logical and physical query plans) | I will make a much bigger copy of the data. Then, I will add B+-tree indexes and compare EXPLAIN before and after for the most used queries. Moreover, I will count the pages that a table scan reads against the pages that the index reads. For a few join queries, I will push the selections down and estimate the size of each step with T(R) and V(R, x); then, I will compare them with the real counts | **Met** | `big_data.sql` makes about two years of orders and shifts. After the indexes, every tested query reads only the rows it needs instead of the whole table or half of it, and the guess of MySQL matches the real count. A query that wraps the date in DATE() cannot use the index until it is rewritten as a range. The index reads a few pages where a table scan reads the whole table; moreover, pushing the selections down makes the in-between results many times smaller, with estimates close to the real counts (`index_output.txt`) |
 | **F-G4.** Check what NULLs do to my query results | My queries were only tested on rows with no NULLs in the columns they compare; however, NOT IN, COUNT, AVG, GROUP BY, and joins act differently when there is a NULL | DA: SQL Queries (NULLs) | For every query that uses NOT IN, COUNT or AVG on a column that can be NULL, or a join on such a column, I will add one row with a NULL and compare the result before and after. If the result changes, I will fix the query or explain why | **Met** | My NOT IN queries are safe, because the columns they check can never be NULL. On a column that can be NULL, however, NOT IN gives the wrong answer, and NOT EXISTS fixes it. Some queries changed with a NULL row, which can be listed as a new NULL group, an average that ignores a row, a cost that disappears, and hours that are not counted. I fixed all of them except the hours, which I kept as a limitation (`null_tests.sql`, `null_tests_output.txt`) |
 | **F-G5.** Find other limitations in the database | Known Limitations only listed the problems that I already knew about | DM L3: systematically evaluates strengths and weaknesses of a schema | I will add at least one new limitation for each part of the system (Staff and Labour, Menu and Inventory, Front of House, Marketing and Analytics), and each one will have a fix or a reason why it is kept | **Met** | New limitations were added for every part of the system. Most of them were found while I was testing the other goals |
@@ -119,10 +119,22 @@ These goals come from the plan at the end of Sprint 2. However, after the lectur
 | Logical and Physical Query Plans | F-G3 | Selections pushed down in join queries, with size estimates compared with the real counts |
 | SQL Queries (remaining lessons) | F-G4 | NOT IN, COUNT, AVG, and joins tested with a NULL row |
 | Improving Conceptual Designs | F-G5 | New limitations for every part of the system |
+| Database Modification | Sprint 2 feedback | INSERT, UPDATE, and DELETE with subqueries, before and after (`modify.sql`) |
 
 ### 2.2 Missed Goals and Past Goals
 
 **Missed goals:** none.
+
+**Answers to the Sprint 2 feedback**
+
+| Feedback | What I did |
+|---|---|
+| A new order can still be left without items | The place-order procedure saves the order and its items in one transaction; so, when one item fails, the order is undone too, and no empty order is left |
+| Complex-predicate inserts and deletes were not shown | `modify.sql` copies next week's shifts with INSERT … SELECT and NOT EXISTS, hides menu items with an UPDATE whose subquery reads a view, and deletes repeat no-shows with a DELETE whose subquery reads the same table |
+| No before-and-after index comparison | F-G3: EXPLAIN before and after the indexes on 20,000 orders |
+| Isolation and log recovery | F-G1: undo, redo, and undo/redo logs, recovery after a crash, and row locks |
+| Privilege revocation and a write through a privileged view | F-G2: REVOKE from the manager, and a server who can change orders only through a view WITH CHECK OPTION |
+| B+-tree I/O, equivalent logical plans, and selection pushdown | F-G3: pages read with and without the index, and three queries with the selections pushed down |
 
 **Changes to the plan from Sprint 2**
 
@@ -1440,22 +1452,46 @@ In this part, I made three MySQL users, one for each type of staff, and each one
 
 #### GRANT and REVOKE
 
+#### Write through a privileged view
+
+The server should be able to change the tip of an order; however, it should not be able to change orders of the other restaurant or move an order to another restaurant. Due to the fact that GRANT cannot choose rows, I made the view HarbourOrders, which shows only the orders of Harbour Grill and has WITH CHECK OPTION. The server gets UPDATE on the view, but not on CustomerOrder.
+
+- Updating a Harbour Grill order through the view works.
+- Updating a Kebab Corner order through the view changes 0 rows, because the view cannot see it.
+- Moving an order to restaurant 2 through the view fails (error 1369), because the row would leave the view.
+- Updating CustomerOrder directly fails (error 1142), because the server has no privilege on the table itself.
+
+#### Grant diagram
+
+As in the lecture, ** means the owner of the privilege and * means WITH GRANT OPTION.
+
 Before the REVOKE:
 
-root → owner (ALL **) → manager (SELECT ** on all tables; INSERT ** on Reservation; EXECUTE ** on place_order) → server (SELECT on some columns; INSERT on Reservation; EXECUTE on place_order)
-
-(** = WITH GRANT OPTION)
+```
+Root: ALL **  ──►  Owner: ALL *
+Owner: ALL *  ──►  Manager: SELECT * (all tables)
+Owner: ALL *  ──►  Manager: INSERT on Reservation *        ──►  Server: INSERT on Reservation
+Owner: ALL *  ──►  Manager: EXECUTE on place_order *       ──►  Server: EXECUTE on place_order
+Owner: ALL *  ──►  Manager: SELECT, UPDATE on HarbourOrders * ──►  Server: SELECT, UPDATE on HarbourOrders
+```
 
 Then, the owner revokes the INSERT on Reservation and the EXECUTE on `place_order` from the manager.
 
-- **In the lecture:** `REVOKE ... CASCADE` would also remove the privileges that the manager gave to the server, because they depend on the privileges of the manager.
-- **In MySQL:** `REVOKE ... CASCADE` is a syntax error, because MySQL has no CASCADE or RESTRICT for REVOKE. Without it, only the manager loses the privileges, and the server **keeps** them; after the REVOKE, the server can still take a booking and still run `place_order` (`security_after_revoke.sql`).
+- **In the lecture:** the two Manager nodes are deleted. Then, the two Server nodes cannot be reached from a ** node anymore; so, `REVOKE ... CASCADE` deletes them too.
+- **In MySQL:** `REVOKE ... CASCADE` is a syntax error, because MySQL has no CASCADE or RESTRICT for REVOKE. Only the Manager nodes are deleted, and the Server nodes **stay**; after the REVOKE, the server can still take a booking and still run `place_order` (`security_after_revoke.sql`).
 
 After the REVOKE:
 
-root → owner (ALL **) → manager (SELECT ** on all tables only) · server (still INSERT on Reservation and EXECUTE on place_order, but no longer connected to a grantor who has them)
+```
+Root: ALL **  ──►  Owner: ALL *
+Owner: ALL *  ──►  Manager: SELECT * (all tables)
+Owner: ALL *  ──►  Manager: SELECT, UPDATE on HarbourOrders * ──►  Server: SELECT, UPDATE on HarbourOrders
+(no grantor)  ──►  Server: INSERT on Reservation, EXECUTE on place_order
+```
 
-Consequently, in MySQL, taking privileges back from a person does **not** take back what they already gave away; so, the owner has to revoke them from the server too (Section 10, item 4).
+Consequently, in MySQL, taking privileges back from a person does **not** take back what they already gave away; so, the owner has to revoke them from the server too.
+
+
 
 ### 8.6 Indexes and Query Plans (F-G3)
 
@@ -1576,6 +1612,17 @@ In all three queries, pushing the selections down below the join makes the in-be
 | N6 | Q24 dish margin | a new ingredient in the Burger with no known cost | margin stays 13.01, as if the ingredient were free | if any ingredient has no cost, the margin is NULL (unknown) |
 | N7 | Q8 hours worked | Ben clocks in and out with no shift (shift_id is NULL) | Ben stays 8.05 hours: NULL = NULL is not TRUE in a join, so his 4 extra hours are lost | not fixed: kept as a limitation (Section 10, item 5) |
 
+### 8.8 Changing Data with Subqueries (Sprint 2 feedback)
+
+`modify.sql` changes the data with INSERT, UPDATE, and DELETE statements that need a subquery to decide which rows to change. Everything runs in one transaction, which is rolled back at the end; so, the sample data does not change (`modify_output.txt`).
+
+| Test | Statement | Condition | Before → after |
+|---|---|---|---|
+| M1 | INSERT … SELECT: copy next week's shifts one week ahead | NOT EXISTS an approved time-off request in the new week | 0 → 5 shifts; Ben's 2 shifts are not copied, because he has approved time off on Nov 20–21 |
+| M2 | UPDATE MenuItem: hide a dish | IN a subquery that joins RecipeLine with the KitchenStock view, and keeps the ingredients with fewer than 2 servings left | Fish and Chips (cod) and Brownie (chocolate) are hidden; Burger stays available |
+| M3 | DELETE Reservation: remove the no-shows of repeat no-show customers | IN a subquery with GROUP BY and HAVING COUNT(*) >= 2 on the same table | 2 → 0 no-shows |
+
+**MySQL error 1093.** 
 
 ---
 
@@ -1592,11 +1639,12 @@ I ran all the files on MySQL 8.4 in Command Prompt, from the main folder. Howeve
 | `view_query.sql` |
 | `null_check.sql` |
 | `NULL/null_tests.sql` |
+| `modify.sql` |
 | `transactions.sql` |
-| `Authorisation/security_*.sql` (6 files) |
+| `Authorisation/security_*.sql` (6 files: setup, owner, manager, server, revoke, after_revoke) |
+| `schema.sql` and `seed.sql` again, so the index tests start from the sample data |
 | `Index/big_data.sql` |
 | `Index/index_test.sql` |
-| `*_output.txt` |
 
 ---
 
