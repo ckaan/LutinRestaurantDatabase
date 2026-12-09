@@ -20,5 +20,8 @@ GRANT INSERT         ON restaurant_ops.StockMovement       TO 'manager_user'@'lo
 GRANT INSERT ON restaurant_ops.Reservation TO 'manager_user'@'localhost' WITH GRANT OPTION;
 GRANT EXECUTE ON PROCEDURE restaurant_ops.place_order TO 'manager_user'@'localhost' WITH GRANT OPTION;
 
+-- the manager can read and change orders only through the Harbour Grill view
+GRANT SELECT, UPDATE ON restaurant_ops.HarbourOrders TO 'manager_user'@'localhost' WITH GRANT OPTION;
+
 -- what the owner has now
 SHOW GRANTS;

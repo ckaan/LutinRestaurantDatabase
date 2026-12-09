@@ -21,6 +21,8 @@ GRANT SELECT ON restaurant_ops.EmployeeSchedule TO 'server_user'@'localhost';
 GRANT SELECT, INSERT ON restaurant_ops.Reservation TO 'server_user'@'localhost';
 GRANT EXECUTE ON PROCEDURE restaurant_ops.place_order TO 'server_user'@'localhost';
 
+-- a server can update orders only through the view, not the table itself
+GRANT SELECT, UPDATE ON restaurant_ops.HarbourOrders TO 'server_user'@'localhost';
 
 SHOW GRANTS;
 
