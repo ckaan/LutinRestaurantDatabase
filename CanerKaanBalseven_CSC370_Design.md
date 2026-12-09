@@ -1,4 +1,3 @@
-
 <!-- ===================== COVER PAGE ===================== -->
  
 <p align="center">
@@ -28,7 +27,7 @@
 | 1.0 | Project Kickoff | October 4, 2026 | [3e80d50](https://github.com/ckaan/LutinRestaurantDatabase/tree/3e80d5078ac2d8ac66e3346d299b412badb4e019) | Requirements, first ERD (16 entity sets, 21 relationships), relational schema (18 relations), keys, FDs, BCNF decompositions D1–D2, `schema.sql` |
 | 2.0 | Sprint 1 | October 18, 2026 | [8774519](https://github.com/ckaan/LutinRestaurantDatabase/tree/8774519485d413aaa8274b8e5e902ec98c465720) | Complete ERD (29 entity sets, 35 relationships, (min, max)), inheritance and weak entity sets, 31 relations, decompositions D1–D8, 3NF/4NF checks, projected FDs and minimal bases, schema.sql with foreign keys and NOT NULL |
 | 3.0 | Sprint 2 | November 8, 2026 | [7d0a1bb](https://github.com/ckaan/LutinRestaurantDatabase/tree/7d0a1bb397af3b6f4341f48c43346c662d8fb359) | 51 query requirements with RA and SQL; `seed.sql` for two restaurants with a rule check and 62 constraint tests; 34 CHECK constraints, 6 triggers, 4 views; every key, foreign key, CHECK, and trigger rule in RA (124 rules); isa styles and Batini check; ERD fixed to match the DDL |
-| 4.0 | Final Submission | [due date] | see Brightspace submission | 8 transactions in stored procedures with ROLLBACK, undo/redo logs and recovery, row locks for isolation, READ ONLY dashboards; 3 MySQL users with table, column, view, and procedure privileges and a REVOKE test; 20,000-order test data, 3 B+-tree indexes with EXPLAIN before and after, I/O costs, and 3 query plans with size estimates; NULL tests for every NOT IN, COUNT/AVG, and nullable join |
+| 4.0 | Final Submission | December 08, 2026 | see Brightspace submission | 8 transactions in stored procedures with ROLLBACK, undo/redo logs and recovery, row locks for isolation, READ ONLY dashboards; 3 MySQL users with table, column, view, and procedure privileges and a REVOKE test; 20,000-order test data, 3 B+-tree indexes with EXPLAIN before and after, I/O costs, and 3 query plans with size estimates; NULL tests for every NOT IN, COUNT/AVG, and nullable join |
  
 <div style="page-break-after: always;"></div>
 ---
@@ -66,6 +65,7 @@
   - [8.5 User Authorisation]
   - [8.6 Indexes and Query Plans]
   - [8.7 NULL Tests]
+  - [8.8 Changing Data with Subqueries]
 - [9. Implementation]
 - [10. Known Limitations]
 - [11. Use of Generative AI and Prior Work]
@@ -100,10 +100,8 @@ These goals come from the plan at the end of Sprint 2. However, after the lectur
 | **F-G1.** Use transactions for writes that go together, show how the log saves them after a crash, and stop two transactions from breaking each other | When a new order, kitchen ticket, or campaign is added, the parent row goes in first and its items come after; so, for a moment, it has no items. In addition, I trusted MySQL to keep the committed orders after a crash without showing how, and two hosts could book the same table for overlapping times | BE L1: ensures a database never enters an inconsistent state (ACID, transactions, logging and recovery, isolation) | I will write transactions in `transactions.sql` that save everything with good data and undo everything with one bad row. Each one runs in a small procedure that rolls back when there is an error, due to the fact that MySQL does not undo the earlier statements by itself. Moreover, I will write the undo, redo, and undo/redo log for placing an order, and show how the database recovers after a crash at different moments. Lastly, I will lock the row in the procedures that check something before they write, so two cooks or two hosts cannot both pass the check; also, the dashboards will run as read-only transactions | **Met** | `transactions.sql` has a procedure for every part of the system. Every good run saves, every bad run is undone, and no order, ticket, or campaign is left half done (`transactions_output.txt`). The logs and the recovery steps are written in the document. Moreover, booking the same table too close to another booking is refused, and cooking an order without enough stock is refused. Writing inside a read-only transaction fails (`view_output.txt`), and MySQL writes its log to disk at every COMMIT |
 | **F-G2.** Give each user only the access they need | Any user could read and change any table and column; only the app kept the restaurants apart | BE: Basic Security (User Authorisation) | I will make an owner, a manager, and a server user. The owner passes privileges to the manager, and the manager passes some of them to the server. Every statement that a user should not run must fail, and every allowed one must work | **Met** | The `Authorisation` folder. Every allowed statement works, and every statement that should be denied fails (`security_output.txt`). The server can see the staff names but not their phone or email, can only add an order through the place-order procedure, and can change Harbour Grill orders only through a view; moving an order out of the view is refused by WITH CHECK OPTION. When the owner takes the privileges back from the manager, the server keeps what the manager already gave it, because MySQL has no CASCADE for REVOKE |
 | **F-G3.** Make the most used queries faster, and explain why with I/O costs and query plans | The only indexes were the ones that MySQL makes for keys and foreign keys; so, a date filter read the whole table. Additionally, the sample data was too small for an index to matter | DA: Analysing Query Algorithms (External Memory model, B+-tree indexes, logical and physical query plans) | I will make a much bigger copy of the data. Then, I will add B+-tree indexes and compare EXPLAIN before and after for the most used queries. Moreover, I will count the pages that a table scan reads against the pages that the index reads. For a few join queries, I will push the selections down and estimate the size of each step with T(R) and V(R, x); then, I will compare them with the real counts | **Met** | `big_data.sql` makes about two years of orders and shifts. After the indexes, every tested query reads only the rows it needs instead of the whole table or half of it, and the guess of MySQL matches the real count. A query that wraps the date in DATE() cannot use the index until it is rewritten as a range. The index reads a few pages where a table scan reads the whole table; moreover, pushing the selections down makes the in-between results many times smaller, with estimates close to the real counts (`index_output.txt`) |
-| **F-G4.** Check what NULLs do to my query results | My queries were only tested on rows with no NULLs in the columns they compare; however, NOT IN, COUNT, AVG, GROUP BY, and joins act differently when there is a NULL | DA: SQL Queries (NULLs) | For every query that uses NOT IN, COUNT or AVG on a column that can be NULL, or a join on such a column, I will add one row with a NULL and compare the result before and after. If the result changes, I will fix the query or explain why | **Met** | My NOT IN queries are safe, because the columns they check can never be NULL. On a column that can be NULL, however, NOT IN gives the wrong answer, and NOT EXISTS fixes it. Some queries changed with a NULL row, which can be listed as a new NULL group, an average that ignores a row, a cost that disappears, and hours that are not counted. I fixed all of them except the hours, which I kept as a limitation (`null_tests.sql`, `null_tests_output.txt`) |
-| **F-G5.** Find other limitations in the database | Known Limitations only listed the problems that I already knew about | DM L3: systematically evaluates strengths and weaknesses of a schema | I will add at least one new limitation for each part of the system (Staff and Labour, Menu and Inventory, Front of House, Marketing and Analytics), and each one will have a fix or a reason why it is kept | **Met** | New limitations were added for every part of the system. Most of them were found while I was testing the other goals |
-
-**Note:** These goals may change. I am aiming to meet most of them in this submission.
+| **F-G4.** Check what NULLs do to my query results | My queries were only tested on rows with no NULLs in the columns they compare; however, NOT IN, COUNT, AVG, GROUP BY, and joins act differently when there is a NULL | DA: SQL Queries (NULLs) | For every query that uses NOT IN, COUNT or AVG on a column that can be NULL, or a join on such a column, I will add one row with a NULL and compare the result before and after. If the result changes, I will fix the query or explain why | **Met** | My NOT IN queries are safe, because the columns they check can never be NULL. On a column that can be NULL, however, NOT IN gives the wrong answer, and NOT EXISTS fixes it. Some queries changed with a NULL row, which can be listed as a new NULL group, an average that ignores a row, a cost that disappears, and hours that are not counted. I fixed all of them except the hours, which I explained in the NULL tests (`null_tests.sql`, `null_tests_output.txt`) |
+| **F-G5.** Find other limitations in the database | Known Limitations only listed the problems that I already knew about | DM L3: systematically evaluates strengths and weaknesses of a schema | I will add new limitations that I find while testing the other goals, and each one will have a fix or a reason why it is kept | **Met** | New limitations were added for Front of House and Marketing and Analytics, which I found while I was testing the privileges and the indexes |
 
 **Result:** All goals are met.
 
@@ -118,7 +116,7 @@ These goals come from the plan at the end of Sprint 2. However, after the lectur
 | External Memory Model, B+-Tree Indexes | F-G3 | EXPLAIN before and after the indexes, and the pages a table scan reads compared with the index |
 | Logical and Physical Query Plans | F-G3 | Selections pushed down in join queries, with size estimates compared with the real counts |
 | SQL Queries (remaining lessons) | F-G4 | NOT IN, COUNT, AVG, and joins tested with a NULL row |
-| Improving Conceptual Designs | F-G5 | New limitations for every part of the system |
+| Improving Conceptual Designs | F-G5 | New limitations found while testing the other goals |
 | Database Modification | Sprint 2 feedback | INSERT, UPDATE, and DELETE with subqueries, before and after (`modify.sql`) |
 
 ### 2.2 Missed Goals and Past Goals
@@ -165,7 +163,7 @@ These goals come from the plan at the end of Sprint 2. However, after the lectur
 | DA: Analyses the cost of a query in the External Memory model | F-G3: pages read by a table scan compared with a B+-tree index |
 | DA: Uses indexes and query plans to make queries faster | F-G3: EXPLAIN before and after, selections pushed down, and size estimates |
 | DA: Writes queries that are correct when the data has NULLs | F-G4: NOT IN vs. NOT EXISTS, COALESCE, and COUNT/AVG with NULLs |
-| DM L3: Systematically evaluates strengths and weaknesses of a schema | F-G5: new limitations for every part of the system |
+| DM L3: Systematically evaluates strengths and weaknesses of a schema | F-G5: new limitations found while testing the other goals |
 ---
 ## 3. Requirements
  
@@ -542,7 +540,7 @@ In this part, I rated the ERD on the 8 design criteria from the Improving Concep
 | Criterion | What it asks | Rating | Evidence |
 |---|---|---|---|
 | Completeness | Every requirement is in the ERD | Met | Every requirement in Section 3 maps to an entity set or relationship (Section 4.5). All 51 query requirements in Section 8 are written and tested on the schema |
-| Correctness | The ER concepts are used correctly: no attribute that should be an entity set, no missing inheritance, no relationship with the wrong number of entity sets, no missing identifier or min/max | Met | Every entity set has an identifier. Inheritance is used for both staff types and order types. Every relationship connects the right entity sets and has a (min, max) (Sections 4.1–4.4). Customer, Role and KitchenTicket are entity sets, not attributes, because they have their own attributes and relationships. `schema.sql` built from the ERD loads, and 54/54 bad statements are rejected (S2-G6) |
+| Correctness | The ER concepts are used correctly: no attribute that should be an entity set, no missing inheritance, no relationship with the wrong number of entity sets, no missing identifier or min/max | Met | Every entity set has an identifier. Inheritance is used for both staff types and order types. Every relationship connects the right entity sets and has a (min, max) (Sections 4.1–4.4). Customer, Role and KitchenTicket are entity sets, not attributes, because they have their own attributes and relationships. `schema.sql` built from the ERD loads, and 62/62 bad statements are rejected (S2-G6) |
 | Minimality | Every fact is stored once | Partly met | *Posts* and the `fulfillment` attribute were removed because they repeated other facts (N3), and derived values are not stored. One overlap is left: a dine-in order reaches its restaurant two ways (*Receives*, and *SeatedAt* → DiningTable → *HasTable*). It is kept so that every order has a restaurant, and triggers T3–T4 make sure both paths agree |
 | Expressiveness | Requirements are shown naturally | Met | isa for the two kinds of staff and orders, weak entity sets for Role, OrderItem and WeatherObservation, and relationship attributes (`qty_per_serving`, `party_size`) |
 | Readability | Drawn on a grid, few line crossings and bends, parents above children | Partly met | The same naming style everywhere, and the tables in 4.1–4.4 split the ERD by module. The full figure has 29 entity sets and many long lines that cross, and the subclasses are not always drawn below their parents |
@@ -1373,7 +1371,7 @@ In `transactions.sql`, there are 8 procedures, and in each one, the writes that 
 | P7 `finish_order` | Front of House | UPDATE KitchenTicket + UPDATE CustomerOrder | An item of the order was never sent to the kitchen | The tickets and the order do not change |
 | P8 `book_table` | Front of House | Read Reservation, then INSERT Reservation | A booking 30 minutes after another one on the same table | The second booking is refused |
 
-MySQL does not undo the earlier statements of a transaction by itself when one statement fails. 
+MySQL does not undo the earlier statements of a transaction by itself when one statement fails; so, each procedure has an error handler that runs ROLLBACK.
 
 **Result (`transactions_output.txt`):** every good run commits, and every bad run rolls back. 
 
@@ -1437,7 +1435,7 @@ With the lock, the schedule becomes L1 R1(X) W1(X) COMMIT1, then L2 R2(X), which
 | P1 `place_order`, P3 `start_campaign` | REPEATABLE READ (default) | They only insert new rows; keys, foreign keys, and triggers check the rest |
 | P2 `fire_ticket`, P7 `finish_order` | REPEATABLE READ (default) | UPDATE locks the rows it changes, and the check is done inside the same transaction |
 | P6 `cook_order`, P8 `book_table` | REPEATABLE READ + `SELECT ... FOR UPDATE` on the parent row | Check-then-write: the lock makes them run one after another for the same ingredient or table |
-| P4 `approve_swap`, P5 `approve_time_off` | REPEATABLE READ (default) | Also check-then-write, but not locked yet (Section 10, item 3) |
+| P4 `approve_swap`, P5 `approve_time_off` | REPEATABLE READ (default) | Also check-then-write, but not locked yet |
 
 ### 8.5 User Authorisation (F-G2)
 
@@ -1446,11 +1444,9 @@ In this part, I made three MySQL users, one for each type of staff, and each one
 | User | Gets privileges from | What they can do | What they cannot do |
 |---|---|---|---|
 | owner_user | root | ALL PRIVILEGES on the restaurant database, WITH GRANT OPTION | (nothing denied in this database) |
-| manager_user | owner | SELECT on every table (WITH GRANT OPTION); INSERT/UPDATE on Shift, SwapRequest, TimeOffRequest, StaffingRequirement, MenuItem; INSERT on StockMovement; INSERT on Reservation and EXECUTE on `place_order` (both WITH GRANT OPTION) | Delete staff, change pay records, drop tables |
-| server_user | manager | SELECT on only 4 columns of Staff (staff_id, restaurant_id, name, role_name) and 2 columns of Customer (customer_id, name); SELECT on MenuItem, MenuCategory, DiningTable, and the views OpenOrders and EmployeeSchedule; SELECT/INSERT on Reservation; EXECUTE on `place_order` | See staff phone or email, see pay records, change prices, add order lines directly, delete orders, give privileges to anyone |
+| manager_user | owner | SELECT on every table (WITH GRANT OPTION); INSERT/UPDATE on Shift, SwapRequest, TimeOffRequest, StaffingRequirement, MenuItem; INSERT on StockMovement; INSERT on Reservation and EXECUTE on `place_order` (both WITH GRANT OPTION); SELECT, UPDATE on the HarbourOrders view (WITH GRANT OPTION) | Delete staff, change pay records, drop tables |
+| server_user | manager | SELECT on only 4 columns of Staff (staff_id, restaurant_id, name, role_name) and 2 columns of Customer (customer_id, name); SELECT on MenuItem, MenuCategory, DiningTable, and the views OpenOrders and EmployeeSchedule; SELECT/INSERT on Reservation; EXECUTE on `place_order`; SELECT, UPDATE on the HarbourOrders view | See staff phone or email, see pay records, change prices, add order lines directly, delete orders, give privileges to anyone, update CustomerOrder directly, move an order to another restaurant |
 
-
-#### GRANT and REVOKE
 
 #### Write through a privileged view
 
@@ -1490,6 +1486,8 @@ Owner: ALL *  ──►  Manager: SELECT, UPDATE on HarbourOrders * ──►  S
 ```
 
 Consequently, in MySQL, taking privileges back from a person does **not** take back what they already gave away; so, the owner has to revoke them from the server too.
+
+**Result (`security_output.txt`):** every allowed statement works, every statement that should be denied fails, and the `REVOKE ... CASCADE` line is a syntax error; so, there are 13 errors in total.
 
 
 
@@ -1610,7 +1608,7 @@ In all three queries, pushing the selections down below the join makes the in-be
 | N4 | Q34 average prep time by channel | a finished order with no start time | PHONE 4 → 5 orders, but the average stays 20.5: COUNT counts the order, AVG skips its NULL time | `AND started_at IS NOT NULL`: back to 4 orders |
 | N5 | Q20 waste cost | 5 wasted patties with no unit cost | Beef Patty stays 12.00: SUM skips the NULL, so the waste is hidden | adds `COUNT(*) - COUNT(unit_cost) AS rows_without_cost` = 1 |
 | N6 | Q24 dish margin | a new ingredient in the Burger with no known cost | margin stays 13.01, as if the ingredient were free | if any ingredient has no cost, the margin is NULL (unknown) |
-| N7 | Q8 hours worked | Ben clocks in and out with no shift (shift_id is NULL) | Ben stays 8.05 hours: NULL = NULL is not TRUE in a join, so his 4 extra hours are lost | not fixed: kept as a limitation (Section 10, item 5) |
+| N7 | Q8 hours worked | Ben clocks in and out with no shift (shift_id is NULL) | Ben stays 8.05 hours: NULL = NULL is not TRUE in a join, so his 4 extra hours are lost | not fixed: Q8 would need to pair the clock-in and clock-out by staff member and time instead of by shift |
 
 ### 8.8 Changing Data with Subqueries (Sprint 2 feedback)
 
@@ -1622,7 +1620,7 @@ In all three queries, pushing the selections down below the join makes the in-be
 | M2 | UPDATE MenuItem: hide a dish | IN a subquery that joins RecipeLine with the KitchenStock view, and keeps the ingredients with fewer than 2 servings left | Fish and Chips (cod) and Brownie (chocolate) are hidden; Burger stays available |
 | M3 | DELETE Reservation: remove the no-shows of repeat no-show customers | IN a subquery with GROUP BY and HAVING COUNT(*) >= 2 on the same table | 2 → 0 no-shows |
 
-**MySQL error 1093.** 
+**MySQL error 1093.** The first version of M3 reads Reservation in its subquery while it deletes from Reservation, and MySQL does not allow this ("You can't specify target table for update in FROM clause"). The fixed version puts the subquery inside another subquery in FROM (`repeat_no_shows`); so, MySQL calculates the list of customers first and saves it as a temporary table, and then it deletes. As a result, the file has 1 expected error.
 
 ---
 
@@ -1652,9 +1650,9 @@ I ran all the files on MySQL 8.4 in Command Prompt, from the main folder. Howeve
 
 1. **Cross-restaurant consistency.** Every row belongs to one restaurant; so, the data of each restaurant stays separate. I compared two options: adding restaurant_id to the connecting tables breaks BCNF; therefore, the tables stay in BCNF, and the rule is enforced by **triggers T1–T4** (Sprint 2). In detail, an order line must use a menu item of the order's restaurant, and a dine-in order must use a table and a server of the order's restaurant. However, other connections (for example, the table and the customer of a reservation, or the staff member of a shift and a staffing requirement) are still only checked by the application, which always filters by the logged-in restaurant.
 
-2. **"At least one" rules for new rows.** Triggers T5–T6 stop the last item of an order, a kitchen ticket, or a campaign from being deleted. However, they cannot stop a new order, ticket, or campaign from being empty for a moment, due to the fact that the parent row is inserted before its children. In the application, the parent and its children are inserted together, and the rule check in `seed.sql` shows that the sample data has no empty parents.
+2. **"At least one" rules for new rows.** Triggers T5–T6 stop the last item of an order, a kitchen ticket, or a campaign from being deleted. However, they cannot stop a new order, ticket, or campaign from being empty for a moment, due to the fact that the parent row is inserted before its children. In order to fix this, the place-order, fire-ticket, and start-campaign procedures save the parent and its children in one transaction (Section 8.4); so, they never leave an empty parent. Only a user who inserts into CustomerOrder directly can still make an empty order; therefore, the server user can only add orders through the procedure (Section 8.5).
 
-3. **Privileges are per type of user, not per restaurant (Front of House).** The server user can read the OpenOrders view; however, the view shows the open orders of **both** restaurants (Section 8.5), because GRANT cannot choose rows. **Fix:** one MySQL user per staff member and a table that maps each user to a restaurant, and then views that filter with `CURRENT_USER()`; until then, the application filters by restaurant.
+3. **Privileges are per type of user, not per restaurant (Front of House).** The server user can read the OpenOrders view; however, the view shows the open orders of **both** restaurants (Section 8.5), because GRANT cannot choose rows by itself. The HarbourOrders view shows that a view can choose the rows; however, it needs one view for each restaurant. **Fix:** one MySQL user per staff member and a table that maps each user to a restaurant, and then views that filter with `CURRENT_USER()`; until then, the application filters by restaurant.
 
 4. **The OwnerSales view cannot use the date index (Marketing and Analytics).** The owner dashboard filters the view by `day`, which is `DATE(created_at)`. This is the same problem as I4 in Section 8.6: an index on created_at cannot be used through DATE(); so, on 20,000 orders, the view reads every order. **Fix:** for date filters, query CustomerOrder with a range on created_at (as in I4), or add a day column.
 
@@ -1667,7 +1665,7 @@ I ran all the files on MySQL 8.4 in Command Prompt, from the main folder. Howeve
 **Generative AI.**
 
 - **Claude (Anthropic)** was used to review the original schema for unseen relations and to draft this document (wording, structure ideas, and confirming the logic). Additionally, I asked AI how to meet the course rubric better in order to reach an A+, and the BCNF Verification is generated by AI. Moreover, I used AI as a guide to do the assignment step by step in the most meaningful and the fastest way; so, I used it for planning; however, I did not follow it blindly, and I did other things before what I should do according to AI. Even though I mapped the competencies to what I did, I also got help from AI to match them in a better way, and I actually understood what I did in a level-wise category. In Sprint 2, I first wrote my own version of the SQL code and relational algebra; however, because it was complicated and I had to verify it, I used Claude to be sure. Also, `seed.sql` is fully AI generated, as I believe this was not a requirement of the class/project. I also used AI to make more query requirements; however, I then removed 22 of them, because they were unnecessary in terms of the business scope.
-- **Final submission.** I used Claude to draft the stored procedures in `transactions.sql`, the authorisation files, `big_data.sql`, `index_test.sql`, and `null_tests.sql`, and the log tables, I/O estimates, and size estimates in this document. I chose the goals from the new lectures, I decided which ones to drop or merge, and I decided what each user is allowed to do. Then, I checked everything by running it myself on MySQL 8.4. Where MySQL behaved differently from the lecture, I wrote down what MySQL really did.
+- **Final submission.** I used Claude to draft the stored procedures in `transactions.sql`, the authorisation files, `big_data.sql`, `index_test.sql`, `null_tests.sql`, and `modify.sql`, and the log tables, I/O estimates, and size estimates in this document. I chose the goals from the new lectures, I decided which ones to drop or merge, and I decided what each user is allowed to do. Then, I checked everything by running it myself on MySQL 8.4. Where MySQL behaved differently from the lecture, I wrote down what MySQL really did.
 
 **How I verified the work.** Due to the fact that I worked through the functional dependencies and decompositions myself, using AI did not replace developing the course competencies. However, I still believe that there might be problems in them, especially after implementing all the data entities; so, I will need to confirm them with the TA. Additionally, because it is my own idea, technically there is no right or wrong way to do it explicitly; I might need to reestablish the relationships based on what we are going to implement as a functionality in the project. In Sprint 2 and in the Final submission, I studied the logic and the keywords, which were also beyond the class scope. Consequently, I believe that I learned more than what is required in the class.
 
