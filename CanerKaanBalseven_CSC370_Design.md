@@ -18,7 +18,7 @@
   <b>TA-Client:</b> Nikhil Partap Singh Dhillon <br>
   <b>Instructor:</b> Sean Chester
   <br><br>
-  <b>Current version:</b> 4.0 · Final Submission · [due date]
+  <b>Current version:</b> 4.0 · Final Submission · December 08, 2026
   <br><br>
 </p>
 ### Version History
