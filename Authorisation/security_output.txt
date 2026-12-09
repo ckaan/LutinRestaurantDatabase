@@ -1,0 +1,109 @@
++------------------------------------------------------------------------------------------+
+| Grants for owner_user@localhost                                                          |
++------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `owner_user`@`localhost`                                           |
+| GRANT ALL PRIVILEGES ON `restaurant_ops`.* TO `owner_user`@`localhost` WITH GRANT OPTION |
++------------------------------------------------------------------------------------------+
+mysql: [Warning] Using a password on the command line interface can be insecure.
++------------------------------------------------------------------------------------------+
+| Grants for owner_user@localhost                                                          |
++------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `owner_user`@`localhost`                                           |
+| GRANT ALL PRIVILEGES ON `restaurant_ops`.* TO `owner_user`@`localhost` WITH GRANT OPTION |
++------------------------------------------------------------------------------------------+
+mysql: [Warning] Using a password on the command line interface can be insecure.
++-----------------------------------------------------------------------------------------------------------+
+| Grants for manager_user@localhost                                                                         |
++-----------------------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `manager_user`@`localhost`                                                          |
+| GRANT SELECT ON `restaurant_ops`.* TO `manager_user`@`localhost` WITH GRANT OPTION                        |
+| GRANT INSERT, UPDATE ON `restaurant_ops`.`menuitem` TO `manager_user`@`localhost`                         |
+| GRANT INSERT ON `restaurant_ops`.`reservation` TO `manager_user`@`localhost` WITH GRANT OPTION            |
+| GRANT INSERT, UPDATE ON `restaurant_ops`.`shift` TO `manager_user`@`localhost`                            |
+| GRANT INSERT, UPDATE ON `restaurant_ops`.`staffingrequirement` TO `manager_user`@`localhost`              |
+| GRANT INSERT ON `restaurant_ops`.`stockmovement` TO `manager_user`@`localhost`                            |
+| GRANT INSERT, UPDATE ON `restaurant_ops`.`swaprequest` TO `manager_user`@`localhost`                      |
+| GRANT INSERT, UPDATE ON `restaurant_ops`.`timeoffrequest` TO `manager_user`@`localhost`                   |
+| GRANT EXECUTE ON PROCEDURE `restaurant_ops`.`place_order` TO `manager_user`@`localhost` WITH GRANT OPTION |
++-----------------------------------------------------------------------------------------------------------+
++-------------+
+| pay_records |
++-------------+
+|           7 |
++-------------+
+ERROR 1142 (42000) at line 40: DELETE command denied to user 'manager_user'@'localhost' for table 'staff'
+ERROR 1142 (42000) at line 43: UPDATE command denied to user 'manager_user'@'localhost' for table 'payrecord'
+ERROR 1142 (42000) at line 46: DROP command denied to user 'manager_user'@'localhost' for table 'review'
+mysql: [Warning] Using a password on the command line interface can be insecure.
++--------------------------------------------------------------------------------------------------------------------------+
+| Grants for server_user@localhost                                                                                         |
++--------------------------------------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `server_user`@`localhost`                                                                          |
+| GRANT SELECT (`customer_id`, `name`) ON `restaurant_ops`.`customer` TO `server_user`@`localhost`                         |
+| GRANT SELECT ON `restaurant_ops`.`diningtable` TO `server_user`@`localhost`                                              |
+| GRANT SELECT ON `restaurant_ops`.`employeeschedule` TO `server_user`@`localhost`                                         |
+| GRANT SELECT ON `restaurant_ops`.`menucategory` TO `server_user`@`localhost`                                             |
+| GRANT SELECT ON `restaurant_ops`.`menuitem` TO `server_user`@`localhost`                                                 |
+| GRANT SELECT ON `restaurant_ops`.`openorders` TO `server_user`@`localhost`                                               |
+| GRANT SELECT, INSERT ON `restaurant_ops`.`reservation` TO `server_user`@`localhost`                                      |
+| GRANT SELECT (`name`, `restaurant_id`, `role_name`, `staff_id`) ON `restaurant_ops`.`staff` TO `server_user`@`localhost` |
+| GRANT EXECUTE ON PROCEDURE `restaurant_ops`.`place_order` TO `server_user`@`localhost`                                   |
++--------------------------------------------------------------------------------------------------------------------------+
++----------+--------------+-----------+
+| staff_id | name         | role_name |
++----------+--------------+-----------+
+|        4 | Daniel Brown | Line Cook |
+|        5 | Emma Wilson  | Line Cook |
+|        1 | Alice Martin | Manager   |
+|        2 | Ben Clarke   | Server    |
+|        3 | Chloe Nguyen | Server    |
+|        6 | Frank Lee    | Server    |
++----------+--------------+-----------+
++----------+-----------+-----------+
+| order_id | channel   | status    |
++----------+-----------+-----------+
+|       19 | IN_PERSON | CONFIRMED |
+|       20 | ONLINE    | CONFIRMED |
+|      906 | IN_PERSON | PENDING   |
+|      960 | PHONE     | PENDING   |
++----------+-----------+-----------+
++------------+---------------------+---------------------+
+| name       | start_at            | end_at              |
++------------+---------------------+---------------------+
+| Ben Clarke | 2026-11-09 11:00:00 | 2026-11-09 19:00:00 |
+| Ben Clarke | 2026-11-02 11:00:00 | 2026-11-02 19:00:00 |
++------------+---------------------+---------------------+
++------------------------------------+----------+
+| result                             | order_id |
++------------------------------------+----------+
+| The order was saved with its items |      961 |
++------------------------------------+----------+
+ERROR 1143 (42000) at line 28: SELECT command denied to user 'server_user'@'localhost' for column 'phone' in table 'staff'
+ERROR 1142 (42000) at line 31: SELECT command denied to user 'server_user'@'localhost' for table 'staff'
+ERROR 1142 (42000) at line 34: SELECT command denied to user 'server_user'@'localhost' for table 'payrecord'
+ERROR 1142 (42000) at line 37: UPDATE command denied to user 'server_user'@'localhost' for table 'menuitem'
+ERROR 1142 (42000) at line 40: INSERT command denied to user 'server_user'@'localhost' for table 'orderitem'
+ERROR 1142 (42000) at line 43: DELETE command denied to user 'server_user'@'localhost' for table 'customerorder'
+ERROR 1142 (42000) at line 46: GRANT command denied to user 'server_user'@'localhost' for table 'menuitem'
+mysql: [Warning] Using a password on the command line interface can be insecure.
+ERROR 1064 (42000) at line 9: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'CASCADE' at line 1
+mysql: [Warning] Using a password on the command line interface can be insecure.
++--------------------------------------------------------------------------------------------------------------------------+
+| Grants for server_user@localhost                                                                                         |
++--------------------------------------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `server_user`@`localhost`                                                                          |
+| GRANT SELECT (`customer_id`, `name`) ON `restaurant_ops`.`customer` TO `server_user`@`localhost`                         |
+| GRANT SELECT ON `restaurant_ops`.`diningtable` TO `server_user`@`localhost`                                              |
+| GRANT SELECT ON `restaurant_ops`.`employeeschedule` TO `server_user`@`localhost`                                         |
+| GRANT SELECT ON `restaurant_ops`.`menucategory` TO `server_user`@`localhost`                                             |
+| GRANT SELECT ON `restaurant_ops`.`menuitem` TO `server_user`@`localhost`                                                 |
+| GRANT SELECT ON `restaurant_ops`.`openorders` TO `server_user`@`localhost`                                               |
+| GRANT SELECT, INSERT ON `restaurant_ops`.`reservation` TO `server_user`@`localhost`                                      |
+| GRANT SELECT (`name`, `restaurant_id`, `role_name`, `staff_id`) ON `restaurant_ops`.`staff` TO `server_user`@`localhost` |
+| GRANT EXECUTE ON PROCEDURE `restaurant_ops`.`place_order` TO `server_user`@`localhost`                                   |
++--------------------------------------------------------------------------------------------------------------------------+
++------------------------------------+----------+
+| result                             | order_id |
++------------------------------------+----------+
+| The order was saved with its items |      962 |
++------------------------------------+----------+

@@ -1,6 +1,6 @@
 -- =====================================================================
--- CSC 370 Group 47 - Restaurant Management Database (Sprint 2)
--- view_query.sql: reading the four dashboard views (S2-G5)
+-- CSC 370 Group 47 - Restaurant Management Database 
+-- view_query.sql: reading the four dashboard views 
 -- =====================================================================
 
 USE restaurant_ops;
@@ -27,3 +27,18 @@ SELECT inventory_item_id, name, par_level, current_stock
 FROM KitchenStock
 WHERE restaurant_id = 1 AND current_stock < par_level
 ORDER BY name;
+
+
+-- ---------------------------------------------------------------------
+-- F-G2
+-- ---------------------------------------------------------------------
+SET TRANSACTION READ ONLY;
+START TRANSACTION;
+
+SELECT COUNT(*) AS open_orders
+FROM OpenOrders
+WHERE restaurant_id = 1;
+
+INSERT INTO Customer (name, phone) VALUES ('Test', '000-0000');
+
+COMMIT;

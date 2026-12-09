@@ -1,5 +1,5 @@
 -- =====================================================================
--- CSC 370 Group 47 - Restaurant Management Database (Sprint 2)
+-- CSC 370 Group 47 - Restaurant Management Database 
 -- staff_query.sql: Staff and Labour queries
 -- =====================================================================
 

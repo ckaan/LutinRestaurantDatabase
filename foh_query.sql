@@ -1,5 +1,5 @@
 -- =====================================================================
--- CSC 370 Group 47 - Restaurant Management Database (Sprint 2)
+-- CSC 370 Group 47 - Restaurant Management Database 
 -- foh_query.sql: Front of House queries 
 -- =====================================================================
 

@@ -1,6 +1,5 @@
 -- =====================================================================
--- CSC 370 Group 47 - Restaurant Management Database (Sprint 2)
--- null_check.sql: Sprint 1, G3 
+-- CSC 370 Group 47 - Restaurant Management Database 
 -- =====================================================================
 
 USE restaurant_ops;

@@ -1,7 +1,5 @@
 -- =====================================================================
--- CSC 370 Group 47 - Restaurant Management Database (Sprint 2)
--- seed.sql: sample data for two restaurants
--- Run after schema.sql
+-- CSC 370 Group 47 - Restaurant Management Database 
 -- =====================================================================
 
 USE restaurant_ops;

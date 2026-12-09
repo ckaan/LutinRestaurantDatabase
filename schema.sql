@@ -1,5 +1,4 @@
--- CSC 370 Group 47 | Caner Kaan Balseven V01074078 - Restaurant Management Database (Sprint 2)
--- schema.sql
+-- CSC 370 Group 47 | Caner Kaan Balseven V01074078 - Restaurant Management Database 
 -- =====================================================================
 
 DROP DATABASE IF EXISTS restaurant_ops;

@@ -1,5 +1,5 @@
 -- =====================================================================
--- CSC 370 Group 47 - Restaurant Management Database (Sprint 2)
+-- CSC 370 Group 47 - Restaurant Management Database 
 -- marketing_query.sql: Marketing and Analytics queries 
 -- =====================================================================
 
